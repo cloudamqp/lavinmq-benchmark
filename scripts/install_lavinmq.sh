@@ -21,9 +21,17 @@ curl -fsSL https://packagecloud.io/cloudamqp/${REPO_NAME}/gpgkey | gpg --dearmor
 echo "deb [signed-by=/usr/share/keyrings/lavinmq.gpg] https://packagecloud.io/cloudamqp/${REPO_NAME}/$ID $VERSION_CODENAME main" | sudo tee /etc/apt/sources.list.d/lavinmq.list > /dev/null
 apt-get update -qq > /dev/null
 
-if [ -n "${LAVINMQ_VERSION}" ]
-then apt-get install "lavinmq=${LAVINMQ_VERSION}-1" -y --allow-change-held-packages -qq --allow-downgrades > /dev/null
-else apt-get install lavinmq -y --allow-change-held-packages -qq > /dev/null
+if [ -n "${LAVINMQ_VERSION}" ]; then
+  # Pre-releases are packaged as 2.12.0~rc.1 since 2.12 and as 2.11.0-rc.1 before.
+  PACKAGE_VERSION=$(apt-cache madison lavinmq | awk '{print $3}' \
+    | grep -Fx -e "${LAVINMQ_VERSION}-1" -e "${LAVINMQ_VERSION/-/\~}-1" | head -1)
+  if [ -z "${PACKAGE_VERSION}" ]; then
+    echo "ERROR: no lavinmq package for version ${LAVINMQ_VERSION} in ${REPO_NAME}"
+    exit 1
+  fi
+  apt-get install "lavinmq=${PACKAGE_VERSION}" -y --allow-change-held-packages -qq --allow-downgrades > /dev/null
+else
+  apt-get install lavinmq -y --allow-change-held-packages -qq > /dev/null
 fi
 
 apt-get autoremove -y -qq > /dev/null
