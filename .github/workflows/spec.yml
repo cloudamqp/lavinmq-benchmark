@@ -1,0 +1,21 @@
+name: Spec
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  spec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Lint
+        run: shellcheck scripts/new_versions.sh spec/*.sh
+
+      - name: Run specs
+        run: for spec in spec/*_spec.sh; do sh "$spec"; done
