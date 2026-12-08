@@ -34,6 +34,12 @@ jobs:
           { ls -d results/v*/ results/pre-release/v*/ 2>/dev/null || true; } \
             | sed -E 's,^results/(pre-release/)?v,,; s,/$,,' \
             >> existing.txt
+          # Plus versions a benchmark was dispatched for. When every job of a
+          # run fails there are no results and no PR, and without this the
+          # version would be dispatched again every hour.
+          gh run list --workflow benchmark.yml --limit 200 --json displayTitle --jq '.[].displayTitle' \
+            | sed -n 's/^Benchmark v//p' \
+            >> existing.txt
           sort -u -o existing.txt existing.txt
           echo "Handled versions:"; cat existing.txt
 
